@@ -62,3 +62,94 @@ export function deletePerson(id) {
     db.people.splice(idx, 1);
     return true;
 }
+
+// --- Ausgaben-API ---
+
+if (!db.ausgaben) db.ausgaben = [];
+
+/** Neue Ausgabe anlegen
+* @param {object} p
+* @param {number|string} p.personID
+* @param {number|string} p.betrag
+* @param {string} [p.kategorie]
+* @param {string} [p.datum]
+* @param {string} [p.beschreibung]
+*/
+
+export function createExpense({ personID, betrag, kategorie = "", datum = "", beschreibung = "" }) {
+    const pid = Number(personId);
+    if (!getPerson(pid)) {
+        const fehler = new Error("Person nicht gefunden");
+        fehler.status = 404;
+        throw fehler;
+    }
+    
+    const betragNum = Number(betrag);
+    if (isNaN(betragNum) || betragNum < 0) {
+        const fehler = new Error("Betrag muss eine positive Zahl sein");
+        fehler.status = 400;
+        throw fehler;
+    }
+
+    const ausgaben = {
+        id: nextId(),
+        personID: pid,
+        betrag: Math.round(betragNum * 100) / 100, // auf 2 Dezimalstellen runden
+        kategorie: String(kategorie || ""),
+        // TODO: Default-Datum nutzt UTC-Zeit, sollte aber lokales Datum sein
+        datum: datum ? String(datum): new Date().toISOString().slice(0, 10), // YYYY-MM-DD
+        beschreibung: String(notiz || ""),
+    };
+    db.ausgaben.push(ausgaben);
+    return ausgaben;
+}
+
+//Gibt alle Ausgaben zurück
+export function listExpenses() {
+    //TODO: Sortierung nach Datum
+    return db.ausgaben;
+}
+
+// Gibt eine Ausgabe nach ID zurück
+export function getExpense(id) {
+   return db.ausgaben.find((e) => e.id === Number(id)) || null;
+}
+
+// Aktualisiert eine Ausgabe nach ID
+export function updateExpense(id, patch) {
+    const ausgaben = getExpense(id);
+    if (!ausgaben) return null;
+
+    if (patch.personId !== undefined) {
+        const pid = Number(patch.personId);
+        if (!getPerson(pid)) {
+            const fehler = new Error("Person nicht gefunden");
+            fehler.status = 404;
+            throw fehler;
+        }
+        ausgaben.personId = pid;
+    }
+
+    if (patch.betrag !== undefined) {
+        const betragNum = Number(patch.betrag);
+        if (!Number.isFinite(betragsNUM)) {
+            const fehler = new Error("Betrag muss eine positive Zahl sein");
+            fehler.status = 400;
+            throw fehler;
+        }
+        ausgaben.betrag = betragNum
+    }
+
+    if (patch.kategorie !== undefined) ausgaben.kategorie = String(patch.kategorie || "");
+    //TODO: Datum-Formatierung prüfen
+    if (patch.datum!== undefined) e.datum = String(patch.datum || "");
+    if (patch.beschreibung !== undefined) ausgaben.beschreibung = String(patch.beschreibung || "");
+    return ausgaben;
+}
+
+export function deleteExpense(id) {
+    const index = db.ausgaben.findIndex((e) => e.id === Number(id));
+    if (index === -1) return false;
+    db.ausgaben.splice(index, 1);
+    return true;
+}
