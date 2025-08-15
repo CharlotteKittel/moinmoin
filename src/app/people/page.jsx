@@ -12,6 +12,7 @@ export default function PeoplePage() {
     const [personen, setPersonen] = useState([]);
     const [ladenListe, setLadenListe] = useState(false);
 
+    // Funktion zum Laden der Personenliste
     async function fetchPeople() {
         try {
             setLadenListe(true);
@@ -21,13 +22,16 @@ export default function PeoplePage() {
             setPersonen(Array.isArray(data) ? data : []);
         } 
         
-        catch (fehler) {console.fehler(e);}
+        catch (fehler) {
+            console.error(fehler);
+            setFehler("Konnte Personen nicht laden.");}
             // TODO: Fehlermeld anzeigen
         finally {setLadenListe(false);}
     }
 
     useEffect(() => { fetchPeople(); }, []);
 
+    // Funktion zum Speichern einer neuen Person
     async function handleSubmit(e) {
         e.preventDefault();
         setFehler("");
@@ -55,7 +59,7 @@ export default function PeoplePage() {
 
             if (!antwort.ok) {
                 const fehlerDaten = await antwort.json().catch(() => ({}));
-                throw new Error(fehlerDaten?.fehler || "Fehler beim Speichern");
+                throw new Error(fehlerDaten?.fehler ||" Fehler beim Speichern");
             }
 
             //nach erfolgreichem Speichern werden Felder zurücksetzen      
@@ -68,7 +72,41 @@ export default function PeoplePage() {
         
         catch (err) {setFehler(err.message);} 
         finally {setLaden(false);}
-  }
+    }
+
+    // Funktion zum Löschen einer Person
+    async function handleDelete(id) {
+        if (!confirm("Bist du sicher, dass du diese Person löschen möchtest?")) return;
+
+        try {
+            setLadenListe(true);
+            const antwort = await fetch(`/api/people/${id}`, { method: "DELETE" });
+            console.log("DELETE status:", antwort.status);
+            
+            if (antwort.status === 404) {
+                await fetchPeople();
+                setFehler("Person nicht gefunden oder bereits gelöscht.");
+                return;
+            }
+            
+            if (!antwort.ok) {
+                let nachricht = `Fehler beim Löschen (HTTP ${antwort.status})`;
+                try {
+                    const fehlerDaten = await antwort.json();
+                    nachricht = fehlerDaten?.fehler || nachricht;
+                } 
+                catch {
+                    const text = await antwort.text();
+                    if (text) nachricht = text;
+                }
+                throw new Error(nachricht);
+            }
+            await fetchPeople();
+            setFehler("");
+        }
+        catch (fehler) {setFehler(fehler instanceof Error ? fehler.nachricht : String(err));}
+        finally {setLadenListe(false);}
+    }
 
     return (
         <main className="container">
@@ -110,7 +148,7 @@ export default function PeoplePage() {
                     />
                 </div>
 
-                {fehler && <p className="ist-fehler formular_aktionen">{fehler}</p>}
+                {fehler && <p className="ist-fehler formular__aktionen">{fehler}</p>}
 
                 <div className="formular__aktionen">
                     <button className="knopf knopf--primaer" type="submit" disabled={laden}>
@@ -138,9 +176,12 @@ export default function PeoplePage() {
                                     <div className="betont">{p.name}</div>
                                     <div className="text-klein">{p.email || "—"}</div>
                                 </div>
-                            <div className="text-klein">{p.telefon || "—"}</div>
-
-                            {/* TODO(B-8/B-9): Bearbeiten/Löschen-Buttons hier */}
+                                <div className="text-klein">{p.telefon || "—"}</div>
+                                <div>
+                                    <button type="button" className="knopf" onClick={() => handleDelete(p.id)}>
+                                        Löschen
+                                    </button>
+                                </div>
                             </div>
                         ))}
                         </div>

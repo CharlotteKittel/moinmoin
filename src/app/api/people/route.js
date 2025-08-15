@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { createPerson, listPeople } from "../../../lib/db"; // relativ aus api/people/route.js
 
+// Diese Datei definiert die API-Routen für Personen
 export async function GET() {
     return NextResponse.json(listPeople());
 }
 
+// POST-Methode zum Erstellen einer neuen Person
 export async function POST(req) {
     try {
         const body = await req.json();
@@ -17,7 +19,7 @@ export async function POST(req) {
     } 
     catch (fehler) {
         return NextResponse.json(
-            { nachricht: fehler.message || "Ungültige Eingabe" },
+            { fehler: fehler.message || "Ungültige Eingabe" },
             { status: fehler.status || 400 }
         );
     }
