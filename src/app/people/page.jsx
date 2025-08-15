@@ -3,14 +3,24 @@
 import { useEffect, useState } from "react";
 
 export default function PeoplePage() {
+
+    // Zustand für die Formulareingaben
     const [name, setName] = useState("");
     const [telefon, setTelefon] = useState("");
     const [email, setEmail] = useState("");
     const [fehler, setFehler] = useState("");
     const [laden, setLaden] = useState(false);
 
+    // Zustand für die Personenliste
     const [personen, setPersonen] = useState([]);
     const [ladenListe, setLadenListe] = useState(false);
+
+    // Zustand für Bearbeitung
+    const [bearbeitenId, setBearbeitenId] = useState(null); // für zukünftige Bearbeitungsfunktion   
+    const [bearbeitenName, setBearbeitenName] = useState("");
+    const [bearbeitenTelefon, setBearbeitenTelefon] = useState("");
+    const [bearbeitenEmail, setBearbeitenEmail] = useState("");
+    const [bearbeitenLaden, setBearbeitenLaden] = useState(false);
 
     // Funktion zum Laden der Personenliste
     async function fetchPeople() {
@@ -25,7 +35,6 @@ export default function PeoplePage() {
         catch (fehler) {
             console.error(fehler);
             setFehler("Konnte Personen nicht laden.");}
-            // TODO: Fehlermeld anzeigen
         finally {setLadenListe(false);}
     }
 
@@ -104,9 +113,56 @@ export default function PeoplePage() {
             await fetchPeople();
             setFehler("");
         }
-        catch (fehler) {setFehler(fehler instanceof Error ? fehler.nachricht : String(err));}
+        catch (fehler) {setFehler(fehler instanceof Error ? fehler.nachricht : String(fehler));}
         finally {setLadenListe(false);}
     }
+
+    function handleEdit(p) {
+        setFehler("");
+        setBearbeitenId(p.id);
+        setBearbeitenName((p.name) || "");;
+        setBearbeitenTelefon((p.telefon) || "");
+        setBearbeitenEmail((p.email) || "");
+    }
+
+    function handleEditCancel() {
+        setBearbeitenId(null);
+        setBearbeitenName("");
+        setBearbeitenTelefon("");
+        setBearbeitenEmail("");
+    }
+
+    async function handleEditSubmit() {
+        if (!bearbeitenId) return;
+        if (!bearbeitenName.trim()) {
+            setFehler("Bitte einen Namen eingeben.");
+            return;
+        }
+
+        try {
+            setBearbeitenLaden(true);
+            const antwort = await fetch(`/api/people/${bearbeitenId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: bearbeitenName.trim(),
+                    telefon: bearbeitenTelefon.trim(),
+                    email: bearbeitenEmail.trim(),
+                }),
+            });
+            if (!antwort.ok) {
+                const fehlerDaten = await antwort.json().catch(() => ({}));
+                throw new Error(fehlerDaten?.fehler || "Fehler beim Aktualisieren");
+            }
+            await fetchPeople();
+            handleEditCancel();
+        }
+        catch (fehler) {setFehler(fehler.message);}
+        finally {setBearbeitenLaden(false);}
+    }
+
+
+
 
     return (
         <main className="container">
@@ -172,21 +228,92 @@ export default function PeoplePage() {
                     <div className="liste">
                         {personen.map((p) => (
                             <div key={p.id} className="karte karte--person">
-                                <div>
-                                    <div className="betont">{p.name}</div>
-                                    <div className="text-klein">{p.email || "—"}</div>
-                                </div>
-                                <div className="text-klein">{p.telefon || "—"}</div>
-                                <div>
-                                    <button type="button" className="knopf" onClick={() => handleDelete(p.id)}>
-                                        Löschen
-                                    </button>
-                                </div>
+                                {bearbeitenId === p.id ? (
+                                    // Bearbeitungsmodus
+                                    <div className="w-full">
+                                        <div className="formular abschnitt">
+                                            <div className="formular__feld">
+                                                <label className="label">Name</label>
+                                                <input
+                                                    className="eingabe"
+                                                    value={bearbeitenName}
+                                                    onChange={(e) => setBearbeitenName(e.target.value)}
+                                                    placeholder="z. B. Max Mustermann"
+                                                    autoComplete="name"
+                                                />
+                                            </div>
+                                            <div className="formular__feld">
+                                                <label className="label">Telefon</label>
+                                                <input
+                                                    className="eingabe"
+                                                    type="tel"
+                                                    value={bearbeitenTelefon}
+                                                    onChange={(e) => setBearbeitenTelefon(e.target.value)}
+                                                    placeholder="+49 …"
+                                                    autoComplete="tel"
+                                                />
+                                            </div>
+                                            <div className="formular__feld">
+                                                <label className="label">E-Mail</label>
+                                                <input
+                                                    className="eingabe"
+                                                    type="email"
+                                                    value={bearbeitenEmail}
+                                                    onChange={(e) => setBearbeitenEmail(e.target.value)}
+                                                    placeholder=""
+                                                    autoComplete="email"
+                                                />
+                                            </div>
+
+                                            <div className="formular__aktionen">
+                                                <button
+                                                    type="button"
+                                                    className="knopf knopf--primaer"
+                                                    onClick={handleEditSubmit}
+                                                    disabled={bearbeitenLaden}
+                                                >
+                                                    {bearbeitenLaden ? "Aktualisiere…" : "Aktualisieren"}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="knopf"
+                                                    onClick={handleEditCancel}
+                                                    >
+                                                    Abbrechen
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ) : (
+
+                                // Normalmodus
+                                <>
+                                    <div>
+                                        <div className="betont">{p.name}</div>
+                                        <div className="text-klein">{p.email || "—"}</div>
+                                    </div>
+                                    <div className="text-klein">{p.telefon || "—"}</div>
+                                    <div>
+                                        <button 
+                                            type="button" 
+                                            className="knopf" 
+                                            onClick={() => handleEdit(p)}>
+                                            Bearbeiten
+                                        </button> {" "}
+                                        <button 
+                                            type="button" 
+                                            className="knopf" 
+                                            onClick={() => handleDelete(p.id)}>
+                                            Löschen
+                                        </button>
+                                    </div>
+                                </>
+                                )}
                             </div>
                         ))}
-                        </div>
-                    )}
                     </div>
+                )}
+            </div>
         </main>
     );
 }
