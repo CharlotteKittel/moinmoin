@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function PeoplePage() {
     const [name, setName] = useState("");
@@ -8,6 +8,25 @@ export default function PeoplePage() {
     const [email, setEmail] = useState("");
     const [fehler, setFehler] = useState("");
     const [laden, setLaden] = useState(false);
+
+    const [personen, setPersonen] = useState([]);
+    const [ladenListe, setLadenListe] = useState(false);
+
+    async function fetchPeople() {
+        try {
+            setLadenListe(true);
+            const antwort = await fetch("/api/people", { cache: "no-store" });
+            if (!antwort.ok) {throw new Error("Fehler beim Laden der Personen");}
+            const data = await antwort.json();
+            setPersonen(Array.isArray(data) ? data : []);
+        } 
+        
+        catch (fehler) {console.fehler(e);}
+            // TODO: Fehlermeld anzeigen
+        finally {setLadenListe(false);}
+    }
+
+    useEffect(() => { fetchPeople(); }, []);
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -39,11 +58,12 @@ export default function PeoplePage() {
                 throw new Error(fehlerDaten?.fehler || "Fehler beim Speichern");
             }
 
-            //nach erfolgreichem Speichern werden Felder zurücksetzen      setName("");
+            //nach erfolgreichem Speichern werden Felder zurücksetzen      
+            setName("");
             setTelefon("");
             setEmail("");
 
-        // TODO: Personenliste neu laden (GET /api/people)
+            await fetchPeople(); // Personenliste neu laden
         } 
         
         catch (err) {setFehler(err.message);} 
@@ -52,9 +72,9 @@ export default function PeoplePage() {
 
     return (
         <main className="container">
-            <h1 className="titel">Personen</h1>
+            <h1 className="titel abschnitt">Personen</h1>
 
-            <form onSubmit={handleSubmit} className="formular">
+            <form onSubmit={handleSubmit} className="formular abschnitt">
                 <div className="formular__feld">
                     <label className="label">Name</label>
                     <input
@@ -90,9 +110,9 @@ export default function PeoplePage() {
                     />
                 </div>
 
-                {fehler && <p className="ist-fehler">{fehler}</p>}
+                {fehler && <p className="ist-fehler formular_aktionen">{fehler}</p>}
 
-                <div className="md:col-span-3">
+                <div className="formular__aktionen">
                     <button className="knopf knopf--primaer" type="submit" disabled={laden}>
                         {laden ? "Speichere…" : "Person speichern"}
                     </button>
@@ -102,7 +122,30 @@ export default function PeoplePage() {
             <p className="hinweis">
                 DevTools öffnen (F12) → Console: dort siehst du den gesendeten Datensatz.
             </p>
-            {/* TODO: Hier die Personenliste aus GET /api/people einblenden */}
+            
+            <div className="abschnitt">
+                <h2 className="untertitel">Personenliste</h2>
+                
+                {ladenListe ? (
+                    <p className="hinweis">Lade Personen…</p>
+                ) : personen.length === 0 ?(
+                    <p className="hinweis">Keine Personen gefunden.</p>
+                ) : (
+                    <div className="liste">
+                        {personen.map((p) => (
+                            <div key={p.id} className="karte karte--person">
+                                <div>
+                                    <div className="betont">{p.name}</div>
+                                    <div className="text-klein">{p.email || "—"}</div>
+                                </div>
+                            <div className="text-klein">{p.telefon || "—"}</div>
+
+                            {/* TODO(B-8/B-9): Bearbeiten/Löschen-Buttons hier */}
+                            </div>
+                        ))}
+                        </div>
+                    )}
+                    </div>
         </main>
     );
 }
