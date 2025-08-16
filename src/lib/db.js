@@ -67,16 +67,9 @@ export function deletePerson(id) {
 
 if (!db.ausgaben) db.ausgaben = [];
 
-/** Neue Ausgabe anlegen
-* @param {object} p
-* @param {number|string} p.personID
-* @param {number|string} p.betrag
-* @param {string} [p.kategorie]
-* @param {string} [p.datum]
-* @param {string} [p.beschreibung]
-*/
+/** Neue Ausgabe anlegen*/
 
-export function createExpense({ personID, betrag, kategorie = "", datum = "", beschreibung = "" }) {
+export function createExpense({ personId, betrag, kategorie = "", datum = "", beschreibung = "" }) {
     const pid = Number(personId);
     if (!getPerson(pid)) {
         const fehler = new Error("Person nicht gefunden");
@@ -93,12 +86,12 @@ export function createExpense({ personID, betrag, kategorie = "", datum = "", be
 
     const ausgaben = {
         id: nextId(),
-        personID: pid,
+        personId: pid,
         betrag: Math.round(betragNum * 100) / 100, // auf 2 Dezimalstellen runden
         kategorie: String(kategorie || ""),
         // TODO: Default-Datum nutzt UTC-Zeit, sollte aber lokales Datum sein
         datum: datum ? String(datum): new Date().toISOString().slice(0, 10), // YYYY-MM-DD
-        beschreibung: String(notiz || ""),
+        beschreibung: String(beschreibung || ""),
     };
     db.ausgaben.push(ausgaben);
     return ausgaben;

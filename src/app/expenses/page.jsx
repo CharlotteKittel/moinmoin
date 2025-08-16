@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+
 
 export default function ExpensesPage() {
     //Daten
@@ -19,15 +20,19 @@ export default function ExpensesPage() {
     const [datum, setDatum] = useState("");
     const [beschreibung, setBeschreibung] = useState("");
 
+    //Filter
+    const [filterPerson, setFilterPerson] = useState("");
+    const [filterKategorie, setFilterKategorie] = useState("")
+
     // --- Laden ---
-    async function fetchAusgaben() {
-        const r = await fetch ("api/people", {cache: "no-store"});
+    async function fetchPeople() {
+        const r = await fetch ("/api/people", {cache: "no-store"});
         const d = await r.json();
         setPersonen(Array.isArray(d) ? d : []);
     }
     
     async function fetchExpenses() {
-        const r = await fetch("api/expenses", {cache: "no-store"});
+        const r = await fetch("/api/expenses", {cache: "no-store"});
         const d = await r.json();
         setAusgaben(Array.isArray(d) ? d : []);
     }
@@ -58,7 +63,7 @@ export default function ExpensesPage() {
         }
         // TODO: per Locale ggf Komma in Punkt umwandeln
 
-        const playload = {
+        const payload = {
             personId: Number(personId),
             betrag: Number(betrag),
             kategorie,
@@ -68,10 +73,10 @@ export default function ExpensesPage() {
 
         try {
             setLaden(true);
-            const antwort = await fetch("api/expenses", {
+            const antwort = await fetch("/api/expenses", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify(playload),
+                body: JSON.stringify(payload),
             });
             if (!antwort.ok) {
                 const fehler = await antwort.json();
@@ -86,7 +91,7 @@ export default function ExpensesPage() {
             setBeschreibung("");
             await fetchExpenses();
         }
-        catch (fehler) {setFehler(fehler.nachricht);}
+        catch (fehler) {setFehler(fehler.message);}
         finally {setLaden(false);}
     }
 
@@ -95,7 +100,7 @@ export default function ExpensesPage() {
         if (!confirm("Möchten Sie diese Ausgabe wirklich löschen?")) return;
         try {
             setLaden(true);
-            const antwort = await fetch(`api/expenses/${id}`, {method: "DELETE",});
+            const antwort = await fetch(`/api/expenses/${id}`, {method: "DELETE",});
             if (antwort.ok) {
                 await fetchExpenses();
                 return;
@@ -103,11 +108,30 @@ export default function ExpensesPage() {
             const fehler = await antwort.json().catch(() => ({}));
             throw new Error(fehler?.fehler || "Fehler beim Löschen der Ausgabe");
         }
-        catch (fehler) {setFehler(fehler.nachricht);}
+        catch (fehler) {setFehler(fehler.message);}
         finally {setLaden(false);}
     }
 
-    const personenName = (id) => personen.find(p => p.id === id)?.name || `#${id}`;
+    // Ausgaben gefiltert nach Person & Kategorie
+    const gefilterteAusgaben = useMemo(() => {
+        let liste = Array.isArray(ausgaben) ? ausgaben : [];
+        if (filterPerson) {
+            const pid = Number(filterPerson);
+            liste = liste.filter(a => Number(a.personId) === pid);
+        }
+        if (filterKategorie.trim()) {
+            const q = filterKategorie.toLowerCase();
+            liste = liste.filter(a => String(a.kategorie || "").toLowerCase().includes(q));
+        }
+        return liste;
+    }, [ausgaben, filterPerson, filterKategorie]);
+
+    const personenName = (id) => {
+        const pid = Number(id);
+        const p = personen.find((x) => Number(x.id) === pid);
+        return p ? p.name : `#${id}`;
+    };
+
 
     return (
         <main className="container">
@@ -183,12 +207,12 @@ export default function ExpensesPage() {
                     />
                 </div>
 
-                {fehler && <p className="ist-fehler formular_aktionen">{fehler}</p>}
+                {fehler && <p className="ist-fehler formular__aktionen">{fehler}</p>}
 
                 <div className="formular__aktionen">
                     <button 
                         type="submit" 
-                        className="knopf knopf--primär"
+                        className="knopf knopf--primaer"
                         disabled={laden || personen.length === 0}
                     >
                         {laden ? "Speichern..." : "Ausgabe speichern"}
@@ -199,6 +223,46 @@ export default function ExpensesPage() {
             {/*Ausgaben-Liste */}
             <div className="abschnitt">
                 <h2 className="untertitel">Ausgaben</h2>
+
+                {/* Filter */}
+                <form
+                    onSubmit={(e) => e.preventDefault()}
+                    className="formular abschnitt"
+                    aria-label="Ausgaben filtern"
+                >
+                    <div className="formular__feld">
+                        <label className="label">Person filtern</label>
+                        <select
+                            className="eingabe"
+                            value={filterPerson}
+                            onChange={(e) => setFilterPerson(e.target.value)}
+                            disabled={personen.length === 0}
+                        >
+                            <option value="">Alle</option>
+                            {personen.map((p) => (
+                                <option key={p.id} value={p.id}>{p.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="formular__feld">
+                        <label className="label">Kategorie filtern</label>
+                        <input
+                            className="eingabe"
+                            value={filterKategorie}
+                            onChange={(e) => setFilterKategorie(e.target.value)}
+                            placeholder="z.B. Essen"
+                        />
+                    </div>
+                    <div className="formular__aktionen">
+                        <button
+                            type="button"
+                            className="knopf"
+                            onClick={() => { setFilterPerson(""); setFilterKategorie(""); }}
+                        >
+                            Filter zurücksetzen
+                        </button>
+                    </div>
+                </form>
                         
                 {ladenListe ? (
                     <p className="hinweis">Lade Ausgaben...</p>
@@ -213,7 +277,7 @@ export default function ExpensesPage() {
                                 </div>
 
                                 <div className="betont">
-                                    {Number(a.betrag.toFixed(2))} €
+                                    {a.betrag.toFixed(2)} €
                                 </div>
 
                                 <div className="text-klein">{a.beschreibung || "—"}</div>
