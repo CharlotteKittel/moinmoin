@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
+/* Basis-Variablen (hell/dunkel) */
 :root {
   --background: #ffffff;
   --foreground: #171717;
 }
-
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -12,19 +12,19 @@
   }
 }
 
+/* Grundlayout */
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Komponenten */
 @layer components {
   /* Layout & Text */
   .container { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8; }
   .titel { @apply text-2xl md:text-3xl font-bold; }
   .hinweis { @apply text-slate-600 dark:text-slate-300 text-sm; }
-
-  /* Seitenlayout & Abstand */
   .abschnitt { @apply mb-6; }
   .untertitel { @apply font-semibold mb-2; }
 
@@ -32,8 +32,9 @@ body {
   .liste { @apply space-y-2; }
   .karte { @apply border rounded p-3 bg-white/80 dark:bg-white/5; }
   .karte--person { @apply flex flex-col md:flex-row md:items-center md:justify-between; }
+  .karte--ausgabe { @apply flex flex-col md:flex-row md:items-center md:justify-between; }
 
-  /* Text & Schriftarten */
+  /* Text */
   .text-klein { @apply text-sm text-gray-600; }
   .betont { @apply font-medium; }
 
@@ -50,5 +51,17 @@ body {
 
   /* Zustände */
   .ist-fehler { @apply text-red-600 text-sm; }
-}
 
+  /* Dashboard */
+  .kacheln { @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4; }
+  /* Hier KEIN @apply auf eigene Klasse; direkte Utilities verwenden */
+  .kachel { @apply border rounded p-3 bg-white/80 dark:bg-white/5; }
+  .kpi-wert { @apply text-2xl font-bold; }
+  .kpi-label { @apply text-sm text-gray-600; }
+
+  /* Tabelle */
+  .tabelle { @apply w-full border rounded-lg bg-white/80 dark:bg-white/5; }
+  .tabelle__kopf { @apply text-left text-sm font-semibold; }
+  .tabelle__zeile { @apply border-t; }
+  .tabelle__zelle { @apply px-3 py-2 text-sm; }
+}

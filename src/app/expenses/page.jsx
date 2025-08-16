@@ -20,7 +20,7 @@ export default function ExpensesPage() {
     const [beschreibung, setBeschreibung] = useState("");
 
     // --- Laden ---
-    async function fetchPeople() {
+    async function fetchAusgaben() {
         const r = await fetch ("api/people", {cache: "no-store"});
         const d = await r.json();
         setPersonen(Array.isArray(d) ? d : []);
@@ -121,7 +121,7 @@ export default function ExpensesPage() {
             )}
 
             {/*Formular */}
-            <form on Submit={handleSubmit} className="formular abschnitt">
+            <form onSubmit={handleSubmit} className="formular abschnitt">
                 <div className="formular__feld">
                     <label className="label">Person</label>
                     <select 
