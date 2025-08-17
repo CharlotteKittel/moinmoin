@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getExpense, updateExpense, deleteExpense } from "../../../lib/db";
 
-//TODO: bei Bedarf authorisierung einbauen
-
+// Definiert die API-Routen für Ausgaben mit einer ID
 export async function GET(_req, { params }) {
     const id = Number(params.id);
     if (!Number.isFinite(id)) {
@@ -21,7 +20,7 @@ export async function GET(_req, { params }) {
     return NextResponse.json(ausgabe);
 }
 
-
+// PUT-Methode zum Aktualisieren einer Ausgabe
 export async function PUT(req, { params }) {
     const id = Number(params.id);
     if (!Number.isFinite(id)) {
@@ -49,6 +48,7 @@ export async function PUT(req, { params }) {
     }
 }
 
+// DELETE-Methode zum Löschen einer Ausgabe
 export async function DELETE(_req, { params }) {
     const id = Number(params.id);
     if (!Number.isFinite(id)) {

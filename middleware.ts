@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+// Liste der öffentlichen Pfade, die ohne Authentifizierung zugänglich sind
 const PUBLIC_PATHS = new Set([
     "/",                 
     "/register",         
@@ -8,6 +9,7 @@ const PUBLIC_PATHS = new Set([
     "/api/auth/logout",
 ]);
 
+// Middleware, die den Zugriff auf geschützte Routen überprüft
 export function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
 
@@ -32,6 +34,7 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
 }
 
+// Konfiguration der Middleware, um sie auf alle Routen außer den angegebenen anzuwenden
 export const config = {
     matcher: ["/((?!_next|.*\\.(?:png|jpg|ico|svg)).*)"],
 };

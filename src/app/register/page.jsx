@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Registrierungsseite für neue Benutzer
 export default function RegisterPage() {
     const router = useRouter();
     const [name, setName] = useState("");
@@ -16,7 +17,8 @@ export default function RegisterPage() {
     // Funktion zum Registrieren einer neuen Person
     async function handleSubmit(e) {
         e.preventDefault();
-        setFehler(""); setOk("");
+        setFehler(""); 
+        setOk("");
         if (!name || !password) {
             setFehler("Name und Passwort sind Pflicht.");
             return;
@@ -26,7 +28,7 @@ export default function RegisterPage() {
             const r = await fetch("/api/people",{
                 method:"POST",
                 headers:{ "Content-Type":"application/json" },
-                body: JSON.stringify({ name, email, telefon, password }),
+                body: JSON.stringify({ name: name.trim(), email: email.trim(), telefon: telefon.trim, password }),
             });
             if (!r.ok) {
                 const j = await r.json().catch(()=>({}));
@@ -35,7 +37,7 @@ export default function RegisterPage() {
             setOk("Registrierung erfolgreich. Bitte einloggen.");
             setTimeout(()=> router.push("/"), 800);
     } 
-    catch (err) {setFehler(err.message);} 
+    catch (fehler) {setFehler(fehler.message);} 
     finally {setLaden(false);}
 }
 
@@ -44,6 +46,7 @@ export default function RegisterPage() {
         <h1 className="titel abschnitt">Registrieren</h1>
         {fehler && <p className="ist-fehler">{fehler}</p>}
         {ok && <p className="hinweis">{ok}</p>}
+
         <form onSubmit={handleSubmit} className="formular abschnitt">
             <div className="formular__feld">
                 <label className="label">Name *</label>

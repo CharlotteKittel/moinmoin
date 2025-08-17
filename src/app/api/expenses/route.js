@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { createExpense, listExpenses } from "../../../lib/db";
 
-//TODO: später Query-Parameter für Filter und Sortierung
-
+//Definiert die API-Routen für Ausgaben
 export async function GET() {
     return NextResponse.json(listExpenses());
 }
 
+// POST-Methode zum Erstellen einer neuen Ausgabe
 export async function POST(req) {
     try {
         const body = await req.json();

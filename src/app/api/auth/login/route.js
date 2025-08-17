@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { listPeople, getPerson } from "../../../../lib/db";
 import { verifyPassword } from "../../../../lib/auth";
 
+// Definiert die Login-Route
 export async function POST(req) {
     const body = await req.json().catch(() => ({}));
     const { id, email, name, password } = body || {};

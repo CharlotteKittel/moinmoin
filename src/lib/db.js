@@ -145,6 +145,7 @@ export function updateExpense(id, patch) {
     return ausgaben;
 }
 
+// Löscht eine Ausgabe nach ID und gibt true zurück, wenn erfolgreich
 export function deleteExpense(id) {
     const index = db.ausgaben.findIndex((e) => e.id === Number(id));
     if (index === -1) return false;

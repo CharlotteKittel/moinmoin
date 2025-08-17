@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-
+import expenseItem from "../../components/expenseItem";
 
 export default function ExpensesPage() {
     //Daten
@@ -11,7 +11,7 @@ export default function ExpensesPage() {
     //UI-Status
     const [fehler, setFehler] = useState("");
     const [laden, setLaden] = useState(false);
-    
+
     //Formularfelder
     const [personId, setPersonId] = useState("");
     const [betrag, setBetrag] = useState("");
@@ -31,6 +31,7 @@ export default function ExpensesPage() {
         setPersonen(Array.isArray(d) ? d : []);
     }
     
+    // Lade Ausgaben
     async function fetchExpenses() {
         const r = await fetch("/api/expenses", {cache: "no-store"});
         const d = await r.json();
@@ -38,15 +39,16 @@ export default function ExpensesPage() {
     }
 
     useEffect(() => {
-            try {
-                const saved = localStorage.getItem("ele_user_id");
-                if (saved) {
-                    setUserId(saved);
-                    setPersonId(saved);
-                }
-            } catch {}
-            fetchPeople();
-            fetchExpenses();
+        try {
+            const saved = localStorage.getItem("ele_user_id");
+            if (saved) {
+                setUserId(saved);
+                setPersonId(saved);
+            }
+        } 
+        catch {}
+        fetchPeople();
+        fetchExpenses();
     }, []);
 
     // ---Speichern ---
