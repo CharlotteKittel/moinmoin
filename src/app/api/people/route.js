@@ -14,6 +14,7 @@ export async function POST(req) {
             name: body?.name,
             telefon: body?.telefon,
             email: body?.email,
+            password: body?.password,
         });
         return NextResponse.json(created, { status: 201 });
     } 

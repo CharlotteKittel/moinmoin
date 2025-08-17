@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useMemo } from "react";
 
+const euro = (betrag) => (Number(betrag) || 0).toFixed(2);
+
 export default function DashboardPage() {
     // Daten
     const [personen, setPersonen] = useState([]);
@@ -12,7 +14,7 @@ export default function DashboardPage() {
     const [laden, setLaden] = useState(false);
 
     // Funktion zum Laden der Daten (Personen + Ausgaben)
-    async function fetchDaten() {
+    async function fetchAll() {
         try {
             setLaden(true);
             const [antwortPersonen, antwortAusgaben] = await Promise.all([
@@ -35,45 +37,27 @@ export default function DashboardPage() {
         finally {setLaden(false);}
     }
 
-    useEffect(() => { fetchDaten(); }, []);
+    useEffect(() => { fetchAll(); }, []);
 
-    const euro = (n) => `${(Number(n) || 0).toFixed(2)} €`;
-
-    // Summe aller Ausgaben
-    const gesamt = useMemo(() => {
-        const liste = Array.isArray(ausgaben) ? ausgaben : [];
-        return liste.reduce((sum, a) => sum + (Number(a?.betrag) || 0), 0);
-    }, [ausgaben]);
-
-    // Anzahl Personen
-    const personenAnzahl = useMemo(() => {
-        return Array.isArray(personen) ? personen.length : 0;
-    }, [personen]);
-
-    // Summen je Person
-    const summenMap = useMemo(() => {
-        const map = new Map();
-        const ppl = Array.isArray(personen) ? personen : [];
-        const exps = Array.isArray(ausgaben) ? ausgaben : [];
-
-        for (const p of ppl) map.set(p.id, { betrag: 0, anzahl: 0 });
-
-        for (const a of exps) {
-            const key = a?.personId;
-            if (typeof key !== "number") continue;
-            const reihe = map.get(key) || { betrag: 0, anzahl: 0 };
-            reihe.betrag += Number(a?.betrag) || 0;
+    const summenMemo = useMemo(() => {
+        const summenMap = new Map();
+        for (const person of personen) {summenMap.set(person.id, { betrag: 0, anzahl: 0 });}
+        for (const ausgabe of ausgaben) {
+            const reihe = summenMap.get(ausgabe.personId) || { betrag: 0, anzahl: 0 };
+            reihe.betrag += Number(ausgabe.betrag);
             reihe.anzahl += 1;
-            map.set(key, reihe);
-        }
-        return map;
+            summenMap.set(ausgabe.personId, reihe);
+        } 
+
+        return summenMap;
     }, [personen, ausgaben]);
 
-    // Fairer Anteil pro Person
-    const anteilProPerson = useMemo(() => {
-        if (!isFinite(gesamt) || personenAnzahl <= 0) return 0;
-        return gesamt / personenAnzahl;
-    }, [gesamt, personenAnzahl]);
+    const gesamt = useMemo(
+        ()=> ausgaben.reduce((sum, a) => sum + (Number(a.betrag) || 0), 0),
+        [ausgaben]
+    );
+
+    const anteilProPerson = personen.length ? gesamt / personen.length : 0;
 
     return (
         <main className="container">

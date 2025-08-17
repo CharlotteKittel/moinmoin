@@ -1,3 +1,5 @@
+import { hashPassword } from "./auth.js";
+
 // Prozesweiter Singleton-Store für Dev
 const KEY = "__ele_share_db__";
 if (!globalThis[KEY]) {
@@ -10,7 +12,7 @@ export const nextId = () => db._nextId++;
 // --- People-API ---
 
 // Erstellt eine neue Person und gibt sie zurück
-export function createPerson({ name, telefon = "", email = "" }) {
+export function createPerson({ name, telefon = "", email = "", password = "" }) {
     if (!name || !name.trim()) {
         const fehler = new Error("Name ist erforderlich");
         fehler.status = 400;
@@ -21,6 +23,7 @@ export function createPerson({ name, telefon = "", email = "" }) {
         name: name.trim(),
         telefon: String(telefon),
         email: String(email),
+        passwordHash: password ? hashPassword(password) : "",
     };
     db.people.push(person);
     return person;
@@ -49,9 +52,11 @@ export function updatePerson(id, patch) {
     }
         p.name = patch.name.trim();
     }
+
+    if (patch.password !== undefined) {p.passwordHash = hashPassword(patch.password);}
     if (patch.telefon !== undefined) p.telefon = String(patch.telefon);
     if (patch.email !== undefined) p.email = String(patch.email);
-    return p;
+    return p;s
 }
 
 // Löscht eine Person nach ID und gibt true zurück, wenn erfolgreich

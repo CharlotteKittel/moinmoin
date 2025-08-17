@@ -11,14 +11,14 @@ export default function ExpensesPage() {
     //UI-Status
     const [fehler, setFehler] = useState("");
     const [laden, setLaden] = useState(false);
-    const [ladenListe, setLadenListe] = useState(false);
-
+    
     //Formularfelder
     const [personId, setPersonId] = useState("");
     const [betrag, setBetrag] = useState("");
     const [kategorie, setKategorie] = useState("");
     const [datum, setDatum] = useState("");
     const [beschreibung, setBeschreibung] = useState("");
+    const [userId, setUserId] = useState("");
 
     //Filter
     const [filterPerson, setFilterPerson] = useState("");
@@ -38,14 +38,15 @@ export default function ExpensesPage() {
     }
 
     useEffect(() => {
-        (async() => {
             try {
-                setLadenListe(true);
-                await Promise.all([fetchPeople(), fetchExpenses()]);
-            }
-            catch (fehler) {setFehler("Fehler beim Laden der Daten: ");}
-            finally {setLadenListe(false);}
-        })();
+                const saved = localStorage.getItem("ele_user_id");
+                if (saved) {
+                    setUserId(saved);
+                    setPersonId(saved);
+                }
+            } catch {}
+            fetchPeople();
+            fetchExpenses();
     }, []);
 
     // ---Speichern ---
@@ -64,7 +65,7 @@ export default function ExpensesPage() {
         // TODO: per Locale ggf Komma in Punkt umwandeln
 
         const payload = {
-            personId: Number(personId),
+            personId: Number(userId || personId),
             betrag: Number(betrag),
             kategorie,
             datum: datum || undefined,
@@ -137,6 +138,12 @@ export default function ExpensesPage() {
         <main className="container">
             <h1 className="titel">Ausgaben</h1>
 
+            {userId && (
+                <p className="hinweis abschnitt">
+                    Angemeldet als: {personen.find(p => Number(p.id) === Number(userId))?.name || "-"}
+                </p>
+            )}
+
             {/*Hinweis, falls keine Personen oder Ausgaben vorhanden sind*/}
             {personen.length === 0 && (
                 <p className="hinweis abschnitt">
@@ -148,19 +155,25 @@ export default function ExpensesPage() {
             <form onSubmit={handleSubmit} className="formular abschnitt">
                 <div className="formular__feld">
                     <label className="label">Person</label>
-                    <select 
-                        className="eingabe"
-                        value={personId}
-                        onChange={(e) => setPersonId(e.target.value)}
-                        disabled={personen.length === 0}
-                    >
-                        <option value="">Bitte wählen</option>
-                        {personen.map((p) => (
-                            <option key={p.id} value={p.id}>
-                                {p.name}
-                            </option>
-                        ))}
-                    </select>
+                    {userId ? (
+                        <input
+                            className="eingabe"
+                            value={personen.find(p => Number(p.id) === Number(userId))?.name || ""}
+                            readOnly
+                        />
+                    ) : (
+                        <select
+                            className="eingabe"
+                            value={personId}
+                            onChange={(e) => setPersonId(e.target.value)}
+                            disabled={personen.length === 0}
+                        >
+                            <option value="">-- Bitte wählen --</option>
+                            {personen.map((p) => (
+                                <option key={p.id} value={p.id}>{p.name}</option>
+                            ))}
+                        </select>
+                    )}
                 </div>
 
                 <div className="formular__feld">
@@ -264,7 +277,7 @@ export default function ExpensesPage() {
                     </div>
                 </form>
                         
-                {ladenListe ? (
+                {laden ? (
                     <p className="hinweis">Lade Ausgaben...</p>
                 ) : ausgaben.length === 0 ? (
                     <p className="hinweis">Keine Ausgaben vorhanden.</p>
@@ -283,13 +296,15 @@ export default function ExpensesPage() {
                                 <div className="text-klein">{a.beschreibung || "—"}</div>
 
                                 <div>
-                                    <button
-                                        type="button"
-                                        className="knopf"
-                                        onClick={() => handleDelete(a.id)}
+                                    {Number(userId) === Number(a.personId) && (
+                                        <button
+                                            type="button"
+                                            className="knopf"
+                                            onClick={() => handleDelete(a.id)}
                                         >
-                                        Löschen
-                                    </button>
+                                            Löschen
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         ))}

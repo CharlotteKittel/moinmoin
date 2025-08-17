@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* dein Rest bleibt gleich … */
+
 /* Basis-Variablen (hell/dunkel) */
 :root {
   --background: #ffffff;
@@ -54,6 +60,7 @@ body {
 
   /* Dashboard */
   .kacheln { @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4; }
+
   /* Hier KEIN @apply auf eigene Klasse; direkte Utilities verwenden */
   .kachel { @apply border rounded p-3 bg-white/80 dark:bg-white/5; }
   .kpi-wert { @apply text-2xl font-bold; }
@@ -64,4 +71,10 @@ body {
   .tabelle__kopf { @apply text-left text-sm font-semibold; }
   .tabelle__zeile { @apply border-t; }
   .tabelle__zelle { @apply px-3 py-2 text-sm; }
+
+  /* Betragsdarstellung */
+  .betrag-plus  { @apply text-green-600 font-medium; }
+  .betrag-minus { @apply text-red-600 font-medium; }
+  .tabelle__zelle--rechts { @apply text-right; }
+
 }
